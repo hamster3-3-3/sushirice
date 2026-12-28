@@ -18,6 +18,26 @@
         .tab-btn.special-tab { background-color: #fee2e2; color: #991b1b; border-color: #fecaca; }
         .tab-btn.special-tab:hover { background-color: #fecaca; }
         .tab-btn.special-tab.active { background-color: #dc2626; color: white; border-color: #dc2626; }
+        .rating-groups { display: grid; grid-template-columns: 3fr 1fr 3fr; gap: .75rem; }
+        .rating-group { min-width: 0; }
+        .rating-heading { display: block; margin-bottom: .5rem; font-size: .875rem; font-weight: 700; text-align: center; color: #374151; }
+        .rating-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+        .rating-group.neutral { display: flex; flex-direction: column; }
+        .rating-group.neutral .rating-options { grid-template-columns: 1fr; flex: 1; }
+        .rating-group.neutral .score-card { height: 100%; }
+        .rating-options .score-card { width: 100%; min-height: 3.25rem; padding: .65rem .25rem; justify-content: center; text-align: center; font-size: .875rem; }
+        .rating-group.good { --rating-ink: #166534; --rating-fill: #f0fdf4; --rating-border: #86efac; --rating-hover: #dcfce7; --rating-selected: #15803d; }
+        .rating-group.neutral { --rating-ink: #475569; --rating-fill: #f1f5f9; --rating-border: #cbd5e1; --rating-hover: #e2e8f0; --rating-selected: #64748b; }
+        .rating-group.poor { --rating-ink: #b91c1c; --rating-fill: #fef2f2; --rating-border: #fca5a5; --rating-hover: #fee2e2; --rating-selected: #b91c1c; }
+        .rating-group .rating-heading { color: var(--rating-ink); background: var(--rating-fill); border: 2px solid var(--rating-border); border-radius: .65rem; padding: .45rem .5rem; }
+        .rating-group .rating-options .score-card { color: var(--rating-ink); background: var(--rating-fill); border-color: var(--rating-border); }
+        .rating-group .rating-options .score-card:hover { color: var(--rating-ink); background: var(--rating-hover); }
+        .rating-group .rating-options .score-card.active,
+        .rating-group .rating-options .score-card.active:hover { color: #fff; background: var(--rating-selected); border-color: var(--rating-selected); }
+        .rating-group .rating-options .score-card:focus-visible { outline: 2px solid var(--rating-selected); outline-offset: 2px; }
+        @media (max-width: 640px) {
+            .rating-groups { grid-template-columns: 1fr; gap: .75rem; }
+        }
         select { -webkit-appearance: none; -moz-appearance: none; appearance: none; }
     </style>
 </head>
@@ -125,17 +145,32 @@
             return categorySamples[catName] || ["大溪", "晉欣"];
         }
 
+        // Seven-point evaluation, equally spaced from 100 to 40.
+        const ratingDefinitions = [
+            { val: 1, group: 'good', text: '良好（非常）', short: '非常' },
+            { val: 2, group: 'good', text: '良好（稍微）', short: '稍微' },
+            { val: 3, group: 'good', text: '良好（一點點）', short: '一點點' },
+            { val: 4, group: 'neutral', text: '普通', short: '普通' },
+            { val: 5, group: 'poor', text: '不良（一點點）', short: '一點點' },
+            { val: 6, group: 'poor', text: '不良（稍微）', short: '稍微' },
+            { val: 7, group: 'poor', text: '不良（非常）', short: '非常' }
+        ];
+
+        function makeRatingOptions() {
+            return ratingDefinitions.map((opt, index) => ({ ...opt, score: 100 - index * 10 }));
+        }
+
+        const overallOptions = makeRatingOptions().map(opt => ({
+            ...opt,
+            grade: opt.group === 'good' ? 'A' : opt.group === 'neutral' ? 'B' : 'C'
+        }));
+
         const criteria = [
             {
                 key: "color",
                 titleZh: "一、顏色(外觀)",
                 titleEn: "Color / Appearance",
-                gridClass: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3",
-                options: [
-                    { val: 1, score: 100, text: "1. 良好" },
-                    { val: 2, score: 70, text: "2. 普通" },
-                    { val: 3, score: 50, text: "3. 不良" }
-                ],
+                options: makeRatingOptions(),
                 checkOptions: [
                     "有光澤", "無光澤", "白色", "黃色",
                     "米粒輪廓清晰", "米粒表面凹凸不平，看起來模糊",
@@ -147,12 +182,7 @@
                 key: "aroma",
                 titleZh: "二、香氣(飯香)",
                 titleEn: "Aroma",
-                gridClass: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3",
-                options: [
-                    { val: 1, score: 100, text: "1. 濃" },
-                    { val: 2, score: 70, text: "2. 普通" },
-                    { val: 3, score: 50, text: "3. 淡" }
-                ],
+                options: makeRatingOptions(),
                 checkOptions: [
                     "米飯有良好的氣味", "有米糠臭味",
                     "有米糠臭味以外的異味", "添加物等的酸臭味濃郁"
@@ -162,12 +192,7 @@
                 key: "grain",
                 titleZh: "三、粒感",
                 titleEn: "Grain Sensation",
-                gridClass: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3",
-                options: [
-                    { val: 1, score: 100, text: "1. 良好" },
-                    { val: 2, score: 70, text: "2. 普通" },
-                    { val: 3, score: 50, text: "3. 不良" }
-                ],
+                options: makeRatingOptions(),
                 checkOptions: [
                     "口中可以明顯感受到1粒1粒",
                     "口中無法明顯感受到米粒",
@@ -178,12 +203,7 @@
                 key: "firmness",
                 titleZh: "四、軟硬度",
                 titleEn: "Firmness",
-                gridClass: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3",
-                options: [
-                    { val: 1, score: 70, text: "1. 硬" },
-                    { val: 2, score: 100, text: "2. 適中" },
-                    { val: 3, score: 70, text: "3. 軟" }
-                ],
+                options: makeRatingOptions(),
                 checkOptions: [
                     "太硬", "稍硬", "稍軟", "太軟",
                     "咀嚼時感受到彈性", "咀嚼時無感受到彈性",
@@ -194,12 +214,7 @@
                 key: "taste",
                 titleZh: "五、味道",
                 titleEn: "Taste",
-                gridClass: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3",
-                options: [
-                    { val: 1, score: 100, text: "1. 良好" },
-                    { val: 2, score: 70, text: "2. 普通" },
-                    { val: 3, score: 50, text: "3. 不良" }
-                ],
+                options: makeRatingOptions(),
                 checkOptions: [
                     "美味", "不美味", "感受到米飯甜味",
                     "無感受到米飯甜味", "米飯味道淡", "感受到火力不足"
@@ -209,12 +224,7 @@
                 key: "viscosity",
                 titleZh: "六、黏度",
                 titleEn: "Viscosity",
-                gridClass: "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3",
-                options: [
-                    { val: 1, score: 100, text: "1. 良好" },
-                    { val: 2, score: 70, text: "2. 普通" },
-                    { val: 3, score: 50, text: "3. 不良" }
-                ],
+                options: makeRatingOptions(),
                 checkOptions: [
                     "太黏", "黏性稍微強一點",
                     "沒有黏性", "黏性稍微弱一點",
@@ -370,16 +380,10 @@
                         <span class="w-6 h-6 bg-gray-900 text-white rounded flex items-center justify-center text-xs">${idx + 1}</span>
                         ${item.titleZh} <span class="text-sm text-gray-400 font-semibold">${item.titleEn}</span>
                     </h2>
-                    <div class="${item.gridClass}">
-                        ${item.options.map(opt => renderScoreCard(
-                            catName,
-                            item.key,
-                            opt.val,
-                            opt.score,
-                            opt.text,
-                            currentData.valIdx[item.key] === opt.val
-                        )).join('')}
-                    </div>
+                    ${renderRatingGroups(item.options, opt => renderScoreCard(
+                        catName, item.key, opt.val, opt.score, opt.short, opt.text,
+                        currentData.valIdx[item.key] === opt.val
+                    ))}
                     <div class="mt-4">
                         <label class="block text-sm font-bold text-gray-700 mb-2">感受到的項目</label>
                         <div class="flex flex-wrap gap-2">
@@ -426,11 +430,10 @@
                             <span class="w-6 h-6 bg-gray-900 text-white rounded flex items-center justify-center text-xs">總</span>
                             綜合評價
                         </h2>
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                            ${renderOverallCard(catName, 'A', 'A（良好）', currentData.overallEvaluation === 'A')}
-                            ${renderOverallCard(catName, 'B', 'B（普通）', currentData.overallEvaluation === 'B')}
-                            ${renderOverallCard(catName, 'C', 'C（不良）', currentData.overallEvaluation === 'C')}
-                        </div>
+                        ${renderRatingGroups(overallOptions, opt => renderOverallCard(
+                            catName, opt.val, opt.short, opt.text,
+                            currentData.overallEvaluation === opt.val
+                        ))}
                     </div>
                 </div>
             `;
@@ -438,29 +441,38 @@
 
 
         
-        function renderOverallCard(catName, val, label, isActive) {
-            const activeClass = isActive ? 'active' : '';
-            const fontClass = isActive ? 'font-bold text-gray-900' : 'text-gray-700 font-medium';
-            return `
-                <div onclick="updateOverallEvaluation('${catName}', '${val}')"
-                     class="score-card p-4 rounded-xl bg-gray-50 flex justify-between items-center ${activeClass}">
-                    <span class="${fontClass}">${label}</span>
+        function renderRatingGroups(options, renderOption) {
+            const groups = [
+                { key: 'good', title: '良好' },
+                { key: 'neutral', title: '普通' },
+                { key: 'poor', title: '不良' }
+            ];
+            return `<div class="rating-groups">${groups.map(group => `
+                <div class="rating-group ${group.key}" role="group" aria-label="${group.title}">
+                    ${group.key === 'neutral' ? '' : `<span class="rating-heading">${group.title}</span>`}
+                    <div class="rating-options">
+                        ${options.filter(opt => opt.group === group.key).map(renderOption).join('')}
+                    </div>
                 </div>
-            `;
+            `).join('')}</div>`;
         }
 
-
-function renderScoreCard(catName, category, val, score, text, isActive) {
-            const activeClass = isActive ? 'active' : '';
-            const fontClass = isActive ? 'font-bold text-gray-900' : 'text-gray-700 font-medium';
-            return `
-                <div onclick="updateScore('${catName}', '${category}', ${val}, ${score})"
-                     class="score-card p-4 rounded-xl bg-gray-50 flex justify-between items-center ${activeClass}">
-                    <span class="${fontClass}">${text}</span>
-                </div>
-            `;
+        function renderOverallCard(catName, val, label, fullLabel, isActive) {
+            return renderRatingButton(`updateOverallEvaluation('${catName}', ${val})`, label, fullLabel, isActive);
         }
 
+        function renderScoreCard(catName, category, val, score, label, fullLabel, isActive) {
+            return renderRatingButton(`updateScore('${catName}', '${category}', ${val}, ${score})`, label, fullLabel, isActive);
+        }
+
+        function renderRatingButton(onclick, label, fullLabel, isActive) {
+            return `
+                <button type="button" onclick="${onclick}" aria-label="${escapeHtml(fullLabel)}" aria-pressed="${isActive}"
+                     class="score-card rounded-xl bg-gray-50 flex items-center ${isActive ? 'active font-bold text-gray-900' : 'text-gray-700 font-medium'}">
+                    ${escapeHtml(label)}
+                </button>
+            `;
+        }
 
         function updateScore(catName, scoreCat, val, weightedScore) {
             const version = dataStore[catName].currentSelection;
@@ -604,8 +616,9 @@ function renderScoreCard(catName, category, val, score, text, isActive) {
 
 
         function getOverallEvaluationLabel(value) {
-            const overallMap = { A: 'A(100)', B: 'B(70)', C: 'C(50)' };
-            return overallMap[value] || '';
+            const option = overallOptions.find(opt => opt.val === value);
+            if (!option) return '';
+            return option.group === 'neutral' ? `${option.grade}(${option.score})` : `${option.grade}（${option.text.replace('（', '－').replace('）', '')}）(${option.score})`;
         }
 
         function getOptionLabelWithScore(itemKey, val, score) {
@@ -613,10 +626,7 @@ function renderScoreCard(catName, category, val, score, text, isActive) {
             if (!criterion) return String(score ?? '');
             const option = criterion.options.find(opt => String(opt.val) === String(val));
             if (!option) return String(score ?? '');
-            let label = option.text || '';
-            label = label.replace(/^\d+\.\s*/, '');
-            label = label.replace(/\([^()]*\)/g, '').trim();
-            return `${label}(${option.score})`;
+            return `${option.text}(${option.score})`;
         }
 
         
@@ -752,6 +762,11 @@ function renderScoreCard(catName, category, val, score, text, isActive) {
                 const totalMax = criteria.reduce((sum, item) => sum + Math.max(...item.options.map(opt => opt.score)), 0);
                 console.assert(totalMax === 600, 'Max total score should be 600');
 
+                console.assert(criteria.every(item => item.options.length === 7), 'Every criterion must have seven options');
+                console.assert(overallOptions.length === 7, 'Overall must have seven options');
+                console.assert(criteria.every(item => item.options.map(opt => opt.score).join(',') === '100,90,80,70,60,50,40'), 'Every criterion must use seven-point score');
+                console.assert(overallOptions.map(opt => opt.score).join(',') === '100,90,80,70,60,50,40', 'Overall must use seven-point score');
+                console.assert(getOptionLabelWithScore('color', 2, 100) === '良好（稍微）(90)', 'CSV should preserve branch');
                 log('Self-test: OK');
             } catch (e) {
                 log('Self-test: FAILED - ' + (e?.message || e));
