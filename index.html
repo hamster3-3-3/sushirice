@@ -45,14 +45,15 @@
     <div class="max-w-4xl mx-auto">
         <!-- Header -->
         <div class="flex flex-col md:flex-row justify-between items-center mb-6 border-b-2 border-gray-800 pb-6">
-            <div class="text-center md:text-left">
-                <h1 class="text-3xl font-black text-gray-900 tracking-tight">炊飯向上品評確認</h1>
+            <div class="flex flex-wrap items-center justify-center md:justify-start gap-3">
+                <h1 id="pageHeading" class="text-3xl font-black text-gray-900 tracking-tight">炊飯向上品評確認</h1>
+                <button type="button" id="languageToggle" onclick="toggleLanguage()" class="px-3 py-2 rounded-xl bg-white border-2 border-gray-300 text-gray-700 text-xs font-bold hover:bg-gray-100 transition">切換日文版（日本語版に切り替え）</button>
             </div>
             <div class="mt-4 md:mt-0 flex flex-wrap justify-center gap-3">
-                <button onclick="exportCSV()" class="bg-gray-900 text-white px-6 py-3 rounded-xl font-bold hover:bg-gray-800 transition shadow-lg flex items-center gap-2">
+                <button id="submitButton" onclick="exportCSV()" class="bg-gray-900 text-white px-6 py-3 rounded-xl font-bold hover:bg-gray-800 transition shadow-lg flex items-center gap-2">
                     提交表單
                 </button>
-                <button onclick="resetAll()" class="bg-white text-red-500 px-4 py-3 rounded-xl font-bold border border-red-200 hover:bg-red-50 transition text-sm">
+                <button id="resetButton" onclick="resetAll()" class="bg-white text-red-500 px-4 py-3 rounded-xl font-bold border border-red-200 hover:bg-red-50 transition text-sm">
                     全數重置
                 </button>
             </div>
@@ -61,7 +62,7 @@
         <!-- 評測者資訊 -->
         <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mb-6 flex flex-col md:flex-row gap-4 items-center">
             <div class="w-full md:w-1/3">
-                <label class="block text-xs font-bold text-gray-400 uppercase mb-1">
+                <label id="assessorLabel" class="block text-xs font-bold text-gray-400 uppercase mb-1" for="globalAssessor">
                     評測者 Assessor
                 </label>
                 <input
@@ -74,7 +75,7 @@
                 >
                 <p id="assessorError" class="mt-2 text-xs text-red-500 hidden">尚未填寫評測者姓名。</p>
             </div>
-            <p class="text-gray-400 text-sm hidden md:block">切換樣品編號時系統會自動保留評分；未填項目會於提交時提醒，仍可選擇繼續提交。</p>
+            <p id="assessorHelp" class="text-gray-400 text-sm hidden md:block">切換樣品編號時系統會自動保留評分；未填項目會於提交時提醒，仍可選擇繼續提交。</p>
         </div>
 
         <!-- 品項切換區 -->
@@ -116,6 +117,134 @@
          */
         const DRIVE_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyOagZ0NOt-AEe6-Y1QUS5Ls_vmpVUO4bshpuExitE9ib7Q2zIMLFa609A5C6e_RgAr3A/exec";
         const UPLOAD_TOKEN = "rice_test_2025";
+
+        // Chinese identifiers remain canonical for CSV and in-memory state.
+        let currentLanguage = 'zh';
+        const japanese = {
+          "炊飯向上品評確認": "炊飯品質向上 官能評価確認",
+          "提交表單": "評価を送信",
+          "全數重置": "すべてリセット",
+          "評測者 Assessor": "評価者",
+          "輸入評測人員姓名": "評価者の氏名を入力",
+          "尚未填寫評測者姓名。": "評価者の氏名が未入力です。",
+          "切換樣品編號時系統會自動保留評分；未填項目會於提交時提醒，仍可選擇繼續提交。": "試料を切り替えても評価は保持されます。未入力項目がある場合は送信時に確認が表示され、そのまま送信することもできます。",
+          "11+16湖鹽飯": "11+16湖塩ご飯",
+          "11+16肉鬆湖鹽飯": "11+16肉鬆（肉そぼろ）湖塩ご飯",
+          "一見鍾情": "一見鍾情",
+          "11+16號壽司飯18°C": "11+16号すし飯（18°C）",
+          "11號(一等)低溫冷藏飯": "11号（一等）低温冷蔵ご飯",
+          "新豐": "新豊",
+          "大溪": "大渓",
+          "晉欣": "晋欣",
+          "一、顏色(外觀)": "一、色（外観）",
+          "二、香氣(飯香)": "二、香り（ご飯の香り）",
+          "三、粒感": "三、粒感",
+          "四、軟硬度": "四、硬さ",
+          "五、味道": "五、味",
+          "六、黏度": "六、粘り",
+          "良好": "良好",
+          "普通": "普通",
+          "不良": "不良",
+          "非常": "非常に",
+          "稍微": "やや",
+          "一點點": "わずかに",
+          "良好（非常）": "非常に良好",
+          "良好（稍微）": "やや良好",
+          "良好（一點點）": "わずかに良好",
+          "不良（一點點）": "わずかに不良",
+          "不良（稍微）": "やや不良",
+          "不良（非常）": "非常に不良",
+          "有光澤": "つやがある",
+          "無光澤": "つやがない",
+          "白色": "白色",
+          "黃色": "黄色",
+          "米粒輪廓清晰": "米粒の輪郭がはっきりしている",
+          "米粒表面凹凸不平，看起來模糊": "米粒の表面に凹凸があり、輪郭がぼやけている",
+          "胚芽明顯": "胚芽が目立つ",
+          "背線明顯": "背線が目立つ",
+          "碎米明顯": "砕米が目立つ",
+          "米飯被壓爛": "米粒がつぶれている",
+          "米粒大": "米粒が大きい",
+          "米粒小": "米粒が小さい",
+          "米飯有良好的氣味": "ご飯のよい香りがする",
+          "有米糠臭味": "米ぬか臭がある",
+          "有米糠臭味以外的異味": "米ぬか臭以外の異臭がある",
+          "添加物等的酸臭味濃郁": "添加物などの酸っぱい臭いが強い",
+          "口中可以明顯感受到1粒1粒": "口の中で一粒一粒をはっきり感じられる",
+          "口中無法明顯感受到米粒": "口の中で米粒をはっきり感じられない",
+          "整體黏糊": "全体的にべたつく",
+          "太硬": "硬すぎる",
+          "稍硬": "やや硬い",
+          "稍軟": "やや軟らかい",
+          "太軟": "軟らかすぎる",
+          "咀嚼時感受到彈性": "噛むと弾力が感じられる",
+          "咀嚼時無感受到彈性": "噛んでも弾力が感じられない",
+          "感受到老化": "老化を感じる",
+          "無感受老化": "老化を感じない",
+          "米心未熟": "米の芯が残っている",
+          "美味": "おいしい",
+          "不美味": "おいしくない",
+          "感受到米飯甜味": "ご飯の甘みを感じる",
+          "無感受到米飯甜味": "ご飯の甘みを感じない",
+          "米飯味道淡": "ご飯の味が薄い",
+          "感受到火力不足": "火力不足を感じる",
+          "太黏": "粘りが強すぎる",
+          "黏性稍微強一點": "粘りがやや強い",
+          "沒有黏性": "粘りがない",
+          "黏性稍微弱一點": "粘りがやや弱い",
+          "乾散": "乾いてぱらぱらしている",
+          "感受到的項目": "感じた項目",
+          "說明": "コメント",
+          "可自由輸入其他觀察或補充說明": "その他の気づきや補足コメントを自由に入力してください",
+          "品項": "商品",
+          "樣品編號": "試料番号",
+          "總": "総",
+          "綜合評價": "総合評価",
+          "這將清除所有已選數據，確定嗎？": "すべての入力内容を消去します。よろしいですか？",
+          "請先填寫評測者姓名，姓名未填寫時無法提交表單。": "評価者の氏名を入力してください。氏名が未入力のままでは送信できません。",
+          "尚未設定 DRIVE_WEBAPP_URL，因此無法上傳到雲端硬碟。": "DRIVE_WEBAPP_URL が設定されていないため、Google ドライブにアップロードできません。",
+          "表單已送出，請稍候至 Google 雲端資料夾確認檔案是否上傳成功。": "評価を送信しました。しばらくしてから Google ドライブのフォルダでアップロード結果をご確認ください。",
+          "上傳失敗：": "アップロード失敗：",
+          "Init error: ": "初期化エラー：",
+          "Self-test: OK": "自己診断：正常",
+          "Self-test: FAILED - ": "自己診断：失敗 - "
+};
+
+        function t(value) {
+            return currentLanguage === 'ja' ? (japanese[value] ?? value) : value;
+        }
+
+        function renderLanguageHeader() {
+            document.documentElement.lang = currentLanguage === 'ja' ? 'ja' : 'zh-TW';
+            document.title = t('炊飯向上品評確認');
+            const labels = {
+                pageHeading: '炊飯向上品評確認',
+                submitButton: '提交表單',
+                resetButton: '全數重置',
+                assessorLabel: '評測者 Assessor',
+                assessorError: '尚未填寫評測者姓名。',
+                assessorHelp: '切換樣品編號時系統會自動保留評分；未填項目會於提交時提醒，仍可選擇繼續提交。'
+            };
+            Object.entries(labels).forEach(([id, label]) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = t(label);
+            });
+            const btn = document.getElementById('languageToggle');
+            if (btn) {
+                btn.textContent = currentLanguage === 'ja' ? '中国語版に切り替え（切換中文版）' : '切換日文版（日本語版に切り替え）';
+                btn.setAttribute('aria-pressed', String(currentLanguage === 'ja'));
+            }
+            const assessor = document.getElementById('globalAssessor');
+            if (assessor) assessor.placeholder = t('輸入評測人員姓名');
+        }
+
+        function toggleLanguage() {
+            currentLanguage = currentLanguage === 'zh' ? 'ja' : 'zh';
+            renderLanguageHeader();
+            renderTabs();
+            renderCurrentForm();
+            runTests();
+        }
 
         const sampleOptions = {
             "大溪": "大溪",
@@ -270,6 +399,7 @@
             if (!criterion) return '';
             return selectedValues
                 .filter(v => criterion.checkOptions.includes(v))
+                .map(v => t(v))
                 .join('、');
         }
 
@@ -287,7 +417,7 @@
                             ${checked ? 'checked' : ''}
                             onchange="toggleCheckOption('${itemKey}', '${escapeHtml(option)}', this.checked)"
                         >
-                        <span>${escapeHtml(option)}</span>
+                        <span>${escapeHtml(t(option))}</span>
                     </label>
                 `;
             }).join('');
@@ -322,6 +452,7 @@
         function init() {
             try {
                 initDataStore();
+                renderLanguageHeader();
                 renderTabs();
                 renderCurrentForm();
                 runTests();
@@ -335,7 +466,7 @@
                 }
             } catch (e) {
                 const el = document.getElementById('debug');
-                if (el) el.textContent = 'Init error: ' + (e?.message || e);
+                if (el) el.textContent = t('Init error: ') + (e?.message || e);
                 console.error(e);
             }
         }
@@ -349,7 +480,7 @@
                 <button
                     onclick="switchCategory(${idx})"
                     class="tab-btn bg-white hover:bg-gray-50 border border-gray-200 rounded-2xl px-4 py-3 text-sm md:text-base font-bold shadow-sm ${idx === currentCategoryIdx ? 'active' : ''}">
-                    ${cat}
+                    ${escapeHtml(t(cat))}
                 </button>
             `).join('');
         }
@@ -378,26 +509,26 @@
                 <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
                     <h2 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
                         <span class="w-6 h-6 bg-gray-900 text-white rounded flex items-center justify-center text-xs">${idx + 1}</span>
-                        ${item.titleZh} <span class="text-sm text-gray-400 font-semibold">${item.titleEn}</span>
+                        ${escapeHtml(t(item.titleZh))} ${currentLanguage === 'zh' ? `<span class="text-sm text-gray-400 font-semibold">${item.titleEn}</span>` : ''}
                     </h2>
                     ${renderRatingGroups(item.options, opt => renderScoreCard(
                         catName, item.key, opt.val, opt.score, opt.short, opt.text,
                         currentData.valIdx[item.key] === opt.val
                     ))}
                     <div class="mt-4">
-                        <label class="block text-sm font-bold text-gray-700 mb-2">感受到的項目</label>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">${t('感受到的項目')}</label>
                         <div class="flex flex-wrap gap-2">
                             ${renderCheckOptions(item.key, currentData.evaluation?.[item.key] || [])}
                         </div>
                     </div>
                     <div class="mt-4">
-                        <label class="block text-sm font-bold text-gray-700 mb-2">說明</label>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">${t('說明')}</label>
                         <input
                             type="text"
                             value="${escapeHtml(currentData.notes?.[item.key] || '')}"
                             oninput="updateItemNote('${item.key}', this.value)"
                             class="w-full bg-gray-50 border-none rounded-xl p-3 text-sm focus:ring-2 focus:ring-gray-400 outline-none"
-                            placeholder="可自由輸入其他觀察或補充說明"
+                            placeholder="${t('可自由輸入其他觀察或補充說明')}"
                         >
                     </div>
                 </div>
@@ -407,16 +538,16 @@
                 <div class="sample-form space-y-6">
                     <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col md:flex-row gap-4">
                         <div class="flex-1">
-                            <label class="text-xs font-bold text-gray-400 uppercase block mb-1">品項</label>
-                            <div class="text-2xl font-black text-gray-900 p-1">${catName}</div>
+                            <label class="text-xs font-bold text-gray-400 uppercase block mb-1">${t('品項')}</label>
+                            <div class="text-2xl font-black text-gray-900 p-1">${escapeHtml(t(catName))}</div>
                         </div>
                         <div class="w-full md:w-72">
-                            <label class="text-xs font-bold text-gray-400 uppercase block mb-1">樣品編號</label>
+                            <label class="text-xs font-bold text-gray-400 uppercase block mb-1">${t('樣品編號')}</label>
                             <div class="relative">
                                 <select onchange="toggleSampleVersion('${catName}', this.value)"
                                         class="w-full bg-gray-100 border-2 border-transparent focus:border-gray-900 rounded-xl p-3 font-bold text-gray-900 outline-none cursor-pointer">
                                     ${getSampleCodes(catName).map(code => `
-                                        <option value="${code}" ${currentVersion === code ? 'selected' : ''}>${sampleOptions[code]}</option>
+                                        <option value="${code}" ${currentVersion === code ? 'selected' : ''}>${escapeHtml(t(sampleOptions[code]))}</option>
                                     `).join('')}
                                 </select>
                                 <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-700">▼</div>
@@ -427,8 +558,8 @@
 
                     <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
                         <h2 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-                            <span class="w-6 h-6 bg-gray-900 text-white rounded flex items-center justify-center text-xs">總</span>
-                            綜合評價
+                            <span class="w-6 h-6 bg-gray-900 text-white rounded flex items-center justify-center text-xs">${t('總')}</span>
+                            ${t('綜合評價')}
                         </h2>
                         ${renderRatingGroups(overallOptions, opt => renderOverallCard(
                             catName, opt.val, opt.short, opt.text,
@@ -448,8 +579,8 @@
                 { key: 'poor', title: '不良' }
             ];
             return `<div class="rating-groups">${groups.map(group => `
-                <div class="rating-group ${group.key}" role="group" aria-label="${group.title}">
-                    ${group.key === 'neutral' ? '' : `<span class="rating-heading">${group.title}</span>`}
+                <div class="rating-group ${group.key}" role="group" aria-label="${t(group.title)}">
+                    ${group.key === 'neutral' ? '' : `<span class="rating-heading">${t(group.title)}</span>`}
                     <div class="rating-options">
                         ${options.filter(opt => opt.group === group.key).map(renderOption).join('')}
                     </div>
@@ -467,9 +598,9 @@
 
         function renderRatingButton(onclick, label, fullLabel, isActive) {
             return `
-                <button type="button" onclick="${onclick}" aria-label="${escapeHtml(fullLabel)}" aria-pressed="${isActive}"
+                <button type="button" onclick="${onclick}" aria-label="${escapeHtml(t(fullLabel))}" aria-pressed="${isActive}"
                      class="score-card rounded-xl bg-gray-50 flex items-center ${isActive ? 'active font-bold text-gray-900' : 'text-gray-700 font-medium'}">
-                    ${escapeHtml(label)}
+                    ${escapeHtml(t(label))}
                 </button>
             `;
         }
@@ -521,7 +652,7 @@
 
 
         function resetAll() {
-            if(!confirm('這將清除所有已選數據，確定嗎？')) return;
+            if(!confirm(t('這將清除所有已選數據，確定嗎？'))) return;
             initDataStore();
             currentCategoryIdx = 0;
             renderTabs();
@@ -565,12 +696,12 @@
                     criteria.forEach(item => {
                         const value = d.valIdx?.[item.key];
                         if (value === null || value === undefined || value === '') {
-                            missingItems.push(`${cat}／${ver}：${item.titleZh.replace(/^[一二三四五六七八九十]+、/, '')}`);
+                            missingItems.push(`${t(cat)}／${t(ver)}：${t(item.titleZh).replace(/^[一二三四五六七八九十]+、/, '')}`);
                         }
                     });
 
                     if (!d.overallEvaluation) {
-                        missingItems.push(`${cat}／${ver}：綜合評價`);
+                        missingItems.push(`${t(cat)}／${t(ver)}：${t('綜合評價')}`);
                     }
                 });
             });
@@ -586,7 +717,7 @@
             if (!assessor) {
                 if (err) err.classList.remove('hidden');
                 assessorEl?.focus();
-                alert('請先填寫評測者姓名，姓名未填寫時無法提交表單。');
+                alert(t('請先填寫評測者姓名，姓名未填寫時無法提交表單。'));
                 return { confirmed: false, assessor: '' };
             }
 
@@ -598,11 +729,11 @@
 
             const preview = missingItems.slice(0, 20).map(item => `・${item}`).join('\n');
             const moreText = missingItems.length > 20
-                ? `\n...另有 ${missingItems.length - 20} 個項目未填寫`
+                ? (currentLanguage === 'ja' ? `\n...ほか ${missingItems.length - 20} 項目が未入力です` : `\n...另有 ${missingItems.length - 20} 個項目未填寫`)
                 : '';
 
             const confirmed = confirm(
-                `以下項目尚未填寫：\n\n${preview}${moreText}\n\n是否仍要提交表單？`
+                currentLanguage === 'ja' ? `以下の項目が未入力です：\n\n${preview}${moreText}\n\nそのまま送信しますか？` : `以下項目尚未填寫：\n\n${preview}${moreText}\n\n是否仍要提交表單？`
             );
 
             return { confirmed, assessor };
@@ -698,7 +829,7 @@
 
         async function uploadCSVToDrive({ csvContent, filename, assessor }) {
             if (!DRIVE_WEBAPP_URL) {
-                alert('尚未設定 DRIVE_WEBAPP_URL，因此無法上傳到雲端硬碟。');
+                alert(t('尚未設定 DRIVE_WEBAPP_URL，因此無法上傳到雲端硬碟。'));
                 return;
             }
 
@@ -736,11 +867,11 @@
                     iframe.remove();
                 }, 5000);
 
-                alert('表單已送出，請稍候至 Google 雲端資料夾確認檔案是否上傳成功。');
+                alert(t('表單已送出，請稍候至 Google 雲端資料夾確認檔案是否上傳成功。'));
                 clearAllAfterSubmit();
             } catch (err) {
                 console.error(err);
-                alert('上傳失敗：' + (err?.message || err));
+                alert(t('上傳失敗：') + (err?.message || err));
             }
         }
 
@@ -767,9 +898,9 @@
                 console.assert(criteria.every(item => item.options.map(opt => opt.score).join(',') === '100,90,80,70,60,50,40'), 'Every criterion must use seven-point score');
                 console.assert(overallOptions.map(opt => opt.score).join(',') === '100,90,80,70,60,50,40', 'Overall must use seven-point score');
                 console.assert(getOptionLabelWithScore('color', 2, 100) === '良好（稍微）(90)', 'CSV should preserve branch');
-                log('Self-test: OK');
+                log(t('Self-test: OK'));
             } catch (e) {
-                log('Self-test: FAILED - ' + (e?.message || e));
+                log(t('Self-test: FAILED - ') + (e?.message || e));
             }
         }
 
